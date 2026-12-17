@@ -1,4 +1,4 @@
-import os
+\import os
 from pathlib import Path
 
 # Resolve the repo root dynamically from this file's location 
@@ -46,7 +46,7 @@ MAX_VALID_YEAR = 2026
 # Crops known to arrive in non-tonne units 
 UNIT_MISMATCH_CROPS = ["avocado"]
 
-# Conservative agronomic ceilings (tonnes/ha) as a safety net when MAD == 0
+# Agronomic ceilings (tonnes/ha) as a safety net when MAD == 0
 MAX_PLAUSIBLE_YIELD_T_HA = {
     "maize": 25.0,
     "rice": 20.0,
@@ -54,7 +54,7 @@ MAX_PLAUSIBLE_YIELD_T_HA = {
     "sorghum": 15.0,
 }
 
-# Robust outlier & adaptive circuit-breaker settings
+# Circuit-breaker settings
 MODIFIED_Z_THRESHOLD = 3.5
 CIRCUIT_BREAKER_PCT = 15.0  # Promote WARN -> BLOCK if >15% of rows fail one rule
 
