@@ -1,5 +1,8 @@
 from pathlib import Path
 import duckdb
+import logging
+
+logger = logging.getLogger(__name__)
 
 def ingest_csv(con, csv_path):
     # Check if file exists first
@@ -28,6 +31,7 @@ def ingest_csv(con, csv_path):
         raise
 
     row_count = con.execute("SELECT COUNT(*) FROM raw_crop_production;").fetchone()[0]
+    logger.info("Ingested %d raw rows from %s", row_count, csv_path.name)
     return row_count
         
 
