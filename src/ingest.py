@@ -22,7 +22,7 @@ def ingest_csv(con, csv_path):
                 '{csv_path}' AS _source_file,
                 CURRENT_TIMESTAMP AS _ingested_at,
                 *
-            FROM read_csv('{file_path}', header=true, all_varchar=true);
+            FROM read_csv('{csv_path}', header=true, all_varchar=true);
             """
             )
         con.execute("COMMIT;")
