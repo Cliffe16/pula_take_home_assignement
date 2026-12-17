@@ -39,23 +39,29 @@ REQUIRED_RAW_COLUMNS = [
 
 KEY_COLUMNS = ["state_name", "district_name", "crop_year", "season", "crop"]
 
-VALID_SEASONS = ["long_rains", "short_rains", "whole_year"]
+# India's 6 official agricultural seasons normalized to lowercase with underscores
+VALID_SEASONS = ["kharif", "rabi", "whole_year", "summer", "winter", "autumn"]
 MIN_VALID_YEAR = 1950
 MAX_VALID_YEAR = 2026
 
-# Crops known to arrive in non-tonne units 
-UNIT_MISMATCH_CROPS = ["avocado"]
+# Crops reported in non-tonne units in India's Ministry of Agriculture dataset
+UNIT_MISMATCH_CROPS = ["coconut", "cotton(lint)", "jute", "mesta"]
 
-# Agronomic ceilings (tonnes/ha) as a safety net when MAD == 0
+# Conservative upper agronomic ceilings (tonnes/ha) used as a safety net when MAD == 0
+# (Per-crop Modified Z-Score covers all other crops automatically)
 MAX_PLAUSIBLE_YIELD_T_HA = {
-    "maize": 25.0,
-    "rice": 20.0,
-    "beans": 10.0,
-    "sorghum": 15.0,
+    "rice": 15.0,
+    "wheat": 12.0,
+    "maize": 20.0,
+    "sugarcane": 180.0,
+    "potato": 60.0,
+    "banana": 100.0,
+    "onion": 60.0,
 }
 
-# Circuit-breaker settings
+# Outlier & circuit-breaker settings
 MODIFIED_Z_THRESHOLD = 3.5
+MIN_ROWS_FOR_Z_SCORE = 10
 CIRCUIT_BREAKER_PCT = 15.0  # Promote WARN -> BLOCK if >15% of rows fail one rule
 
 SOURCE_CRS = "EPSG:4326"      # Raw WGS84 degrees
