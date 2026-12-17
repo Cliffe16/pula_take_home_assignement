@@ -4,6 +4,7 @@ import duckdb
 from src.config import DB_PATH, RAW_CSV_PATH, STAR_SCHEMA_SQL
 from src.ingest import ingest_csv
 from src.transform import clean_df
+from src.dq import run_dq_checks
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +41,8 @@ def run_pipeline(db_path=DB_PATH, csv_path=RAW_CSV_PATH, sql_path=STAR_SCHEMA_SQ
         clean_rows = con.execute("SELECT COUNT(*) FROM clean_crop_production;").fetchone()[0]
         fact_rows = con.execute("SELECT COUNT(*) FROM fact_crop_production;").fetchone()[0]
         quarantine_rows = con.execute("SELECT COUNT(*) FROM quarantine;").fetchone()[0]
+        # Run DQ checks, update fact flags and generate DQ report
+        dq_counts = run_dq_checks(con)
 
         if clean_rows != fact_rows + quarantine_rows:
             raise RuntimeError(
@@ -51,6 +54,7 @@ def run_pipeline(db_path=DB_PATH, csv_path=RAW_CSV_PATH, sql_path=STAR_SCHEMA_SQ
         "clean": clean_rows,
         "fact": fact_rows,
         "quarantine": quarantine_rows,
+        "pricing_eligible": dq_counts["pricing_eligible"],
     }
     logger.info("Pipeline finished | %s", counts)
     return counts
