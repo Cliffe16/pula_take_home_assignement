@@ -52,6 +52,12 @@ The pipeline follows a three-layer architecture inside DuckDB (`data/india.duckd
    * **Fact Table (`fact_crop_production`):** Enforces a composite `PRIMARY KEY`, `FOREIGN KEY` references, and `CHECK` constraints (`>= 0`) on `area_ha`, `production_tonnes`, and `yield_t_per_ha`.
    * **Quarantine (`quarantine`):** Preserves any rows violating the Data layout rules with the rejection reason and original values
 
+4. **Data Quality Checks (`src/dq.py`)** 
+    * Runs 10 Rule-as-Data checks across uniqueness, completeness, valid values, consistency and per-crop highest statistical plausibility (Modified Z-Score). 
+    * Adds `dq_flags` and `is_pricing_eligible` onto `fact_crop_production`.
+    * Exposes `vw_pricing_yields` for downstream use.
+    * Enforces a `> 15%` adaptive circuit breaker and auto-generates `reports/dq_report.md`.
+
 ---
 
 ## Repository Structure
@@ -80,7 +86,7 @@ The pipeline follows a three-layer architecture inside DuckDB (`data/india.duckd
 | Part | Target | Actual | Notes |
 | :--- | :--- | :--- | :--- |
 | **Part A: Ingest & Model** | ~75 min | ~100 min | Majority of time went into star-schema modeling and resolving DuckDB-specific syntax and transaction/constraint behavior |
-| **Part B: Data Quality** | ~60 min | *In progress* | Next up. |
+| **Part B: Data Quality** | ~60 min | ~50 min | Spent most of the time learning the Rule-As-Daata structure, modified z-scores and why low yields cant be excluded in crop insurance |
 | **Part C: Geospatial** | ~60 min | *Pending* | — |
 | **Part D: Production Design** | ~30–45 min | *Pending* | — |
 
@@ -94,11 +100,29 @@ The pipeline follows a three-layer architecture inside DuckDB (`data/india.duckd
 
 ---
 
+## Run Results
+
+Verified across back-to-back runs with identical outputs:
+
+| Stage / Metric | Row Count | Notes |
+| :--- | ---: | :--- |
+| `raw_crop_production` | 246,091 | Raw records |
+| `clean_crop_production` | 246,091 | 0 exact duplicates |
+| `quarantine` | 0 | 0 PK, casting failures or negative value violations |
+| `fact_crop_production` | 246,091 | All rows pass relational PK/FK/CHECK constraints |
+| **`vw_pricing_yields`** | **227,059** | **Pricing-eligible rows (19,032 excluded by the Data Quality gates)** |
+
+Key data quality findings captured automatically in `reports/dq_report.md`:
+* **Missing production (`DQ_04_NULL_PRODUCTION`):** 3,730 rows (`1.516%`) returned `NULL` and excluded from pricing yields.
+* **Zero production on positive area (`DQ_08_ZERO_PROD_WITH_AREA`):** 3,523 rows (`1.432%`) were flagged so that actuaries can distinguish genuine total crop failure from masked nulls.
+* **Unit-mismatch crops (`DQ_09_UNIT_MISMATCH_CROP`):** 9,743 rows (`3.959%`) across `coconut` (nuts), `cotton(lint)`, `jute` and `mesta` excluded from tonne-based yield calculations.
+* **Upper-tail yield spikes (`DQ_10_UPPER_YIELD_OUTLIER`):** 5,784 rows (`2.35%`) excluded via per-crop Modified Z-Score (`> 3.5`). Low-end yields are never excluded as outliers because droughts are an insured event.
+
+
 ## What I Would Do Next
 
-1. **Part B — Data Quality Checks:** Implement 8+ automated data quality checks, populate `is_pricing_eligible` and `dq_flags` on `fact_crop_production`, and auto-generate `reports/dq_report.md`.
-2. **Part C — Geospatial Join & Analysis:** Join districts to `geoBoundaries-IND-ADM1/ADM2` using `representative_point()` hierarchy recovery, compute district land areas in an equal-area projection (`EPSG:6933`), validate cropped area plausibility, export the 2010–2014 rice yield layer, and generate `reports/unmatched_districts.csv` and `reports/rice_yield_map.png`.
-3. **Part D — Production Design & Testing:** Document the monthly multi-partner production architecture in `DESIGN.md` and add `pytest` unit tests.
+1. **Part C — Geospatial Join & Analysis:** Join districts to `geoBoundaries-IND-ADM1/ADM2` using `representative_point()` hierarchy recovery, compute district land areas in an equal-area projection (`EPSG:6933`), validate cropped area plausibility, export the 2010–2014 rice yield layer and generate `reports/unmatched_districts.csv` and `reports/rice_yield_map.png`.
+2. **Part D — Production Design & Testing:** Document the monthly multi-partner production architecture in `DESIGN.md` and add `pytest` unit tests.
 
 ---
 
