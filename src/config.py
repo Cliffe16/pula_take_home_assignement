@@ -1,4 +1,4 @@
-\import os
+import os
 from pathlib import Path
 
 # Resolve the repo root dynamically from this file's location 
