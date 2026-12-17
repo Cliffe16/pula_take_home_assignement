@@ -1,0 +1,10 @@
+# AI Usage 
+
+All AI-assisted code was reviewed line by line, refactored for readability and verified locally before committing.
+
+| Tool and where used | What I asked | What I kept, changed, or rejected | How I checked it |
+| :--- | :--- | :--- | :--- |
+| **Gemini** — `src/config.py` Dynamic project root | How to create dynamic file paths if an orchestrator runs the pipeline from outside the repo folder. | Kept `Path(__file__).resolve().parent.parent` for `PROJECT_ROOT` and `os.getenv()` overrides; removed extra path constants to match my exact folder layout | Ran `uv run python -m src.pipeline` from the root folder and verified database and SQL paths resolved without hardcodeding paths |
+| **Gemini** — `src/transform.py` Pandas regex methods | How to standardize messy whitespace, non-breaking spaces (`\u00a0`) and comma-formatted numbers cleanly in pandas | Kept `str.replace` + `pd.to_numeric(..., errors="coerce")` and the piping (`\|`) cast-failure check | Verified on synthetic edge cases (non-breaking spaces, `"1,250.5"`, `"N/A"` and blank cells) that blanks stayed `NULL` while `"N/A"` set `_area_cast_failed = True` |
+| **Gemini** — `src/transform.py` & `sql/star_schema.sql` Duplicate handling | How to distinguish exact duplicates from conflicting duplicates | Kept deterministic sorting by `_source_row_num` + `keep="first"` for exact duplicates and `keep=False` to quarantine all copies of conflicting duplicates rather than guessing | Checked row counts after running the pipeline. Exact duplicates collapsed and both sides of a conflicting duplicate key landed in `quarantine` |
+| **Gemini** — `sql/star_schema.sql` SQL string concatenation `\|\|` & `CONCAT_WS('\|', ...)` | How to build surrogate keys and combine multiple quarantine reasons into one readable column in SQL | Kept `md5(state_name \|\| '\|' \|\| district_name)` for stable location IDs and `CONCAT_WS('\|', ...)` for pipe-delimited quarantine reasons; rejected DuckDB-specific `list_filter` lambdas so the SQL stays portable to PostgreSQL | Ran the pipeline back-to-back and confirmed `location_id` hashes, row counts and quarantine reason strings were identical across runs |
